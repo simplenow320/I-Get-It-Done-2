@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, View, Pressable, TextInput, Modal, ActivityIndicator, Linking } from "react-native";
+import { StyleSheet, View, Pressable, TextInput, Modal, ActivityIndicator, Linking, Platform, Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -142,6 +142,37 @@ export default function ProfileScreen() {
   const handleLogout = async () => {
     Haptics.selectionAsync();
     await logout();
+  };
+
+  // Download a copy of everything saved under this account (own data only).
+  const [isExporting, setIsExporting] = useState(false);
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      const url = new URL("/api/auth/me/export", getApiUrl());
+      const response = await fetch(url, { headers: { ...(await getAuthHeaders()) }, credentials: "include" });
+      if (!response.ok) {
+        showMessage("Download failed", response.status === 429 ? "Please wait a minute and try again." : "Please try again.");
+        return;
+      }
+      const text = await response.text();
+      if (Platform.OS === "web") {
+        const blobUrl = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = `i-get-it-done-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      } else {
+        await Share.share({ title: "My I Get It Done data", message: text });
+      }
+    } catch {
+      showMessage("Download failed", "Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleDeleteAccount = () => {
@@ -686,6 +717,17 @@ export default function ProfileScreen() {
               <Feather name="log-out" size={18} color={LaneColors.now.primary} />
               <ThemedText style={[styles.logoutText, { color: LaneColors.now.primary }]}>
                 Sign Out
+              </ThemedText>
+            </Pressable>
+            <Pressable
+              style={[styles.logoutButton, { backgroundColor: theme.textSecondary + "15" }]}
+              onPress={handleExportData}
+              disabled={isExporting}
+              testID="button-export-my-data"
+            >
+              <Feather name="download" size={18} color={theme.textSecondary} />
+              <ThemedText style={[styles.logoutText, { color: theme.textSecondary }]}>
+                {isExporting ? "Preparing..." : "Download My Data"}
               </ThemedText>
             </Pressable>
             <Pressable
