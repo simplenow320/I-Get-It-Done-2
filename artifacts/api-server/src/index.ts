@@ -337,6 +337,17 @@ function setupErrorHandler(app: express.Application) {
     legacyHeaders: false,
   });
   app.use("/api/errors/report", errorReportLimiter);
+
+  // /api/users/init needs no login, so cap how many blank users one address
+  // can create.
+  const userInitLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 10,
+    message: { error: "Too many attempts, please try again later" },
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.use("/api/users/init", userInitLimiter);
   
   setupRequestLogging(app);
 
