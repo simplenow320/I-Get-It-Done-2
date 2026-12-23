@@ -60,3 +60,6 @@ Thumbs.db
 
 # Pre-migration admin folder: only build output is left (source is artifacts/admin-dashboard)
 /admin/
+
+# Monthly data exports (never commit customer data)
+exports/monthly/

@@ -1,0 +1,7 @@
+{
+  "app": "i-get-it-done",
+  "tenantColumn": "user_id",
+  "tenantColumnByTable": {
+    "users": "id"
+  }
+}
