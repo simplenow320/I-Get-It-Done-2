@@ -60,3 +60,12 @@ Thumbs.db
 
 # Pre-migration admin folder: only build output is left (source is artifacts/admin-dashboard)
 /admin/
+
+# test copy kit (local only, never committed)
+.env.testcopy
+test-accounts.txt
+testcopy.log
+testcopy.pid
+scripts/test-copy/.pgdata
+scripts/test-copy/.db.log
+scripts/test-copy/.db.pid
