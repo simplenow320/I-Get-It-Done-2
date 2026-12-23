@@ -2,6 +2,7 @@ import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
+import helmet from "helmet";
 import router from "./routes/index";
 import healthRouter from "./routes/health";
 import { runMigrations } from "./migrate";
@@ -297,6 +298,25 @@ function setupErrorHandler(app: express.Application) {
 
 (async () => {
   validateEnvironment();
+
+  // Standard browser safety headers. This server also serves HTML pages
+  // (landing, privacy, terms) and the Expo web build, so the content security
+  // policy only blocks framing here; scripts and styles are left as they are.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          "default-src": helmet.contentSecurityPolicy.dangerouslyDisableDefaultSrc,
+          "frame-ancestors": ["'none'"],
+        },
+      },
+      strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true },
+      frameguard: { action: "deny" },
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+      crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+    }),
+  );
   setupCors(app);
 
   // Behind Replit's proxy: trust exactly one hop so req.ip is the real
