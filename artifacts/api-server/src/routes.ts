@@ -4,6 +4,7 @@ import * as fs from "fs";
 import { randomInt } from "crypto";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
+import { registerMyDataExport } from "./myDataExport";
 import { users, tasks, subtasks, contacts, delegationNotes, userStats, teamInvites, teamMembers, voiceUsage } from "@workspace/db";
 import { generateToken, requireAuth, optionalAuth, validateUserAccess, type AuthenticatedRequest } from "./authMiddleware";
 import { getVapidKeys, saveWebPushSubscription, deleteWebPushSubscription, sendWebPushNotifications } from "./webPush";
@@ -584,6 +585,9 @@ Examples:
     res.clearCookie("authToken");
     res.json({ success: true });
   });
+
+  // Self-serve data export: the signed-in user's own rows only.
+  registerMyDataExport(app);
 
   app.get("/api/auth/me", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
