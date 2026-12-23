@@ -474,7 +474,7 @@ async function voiceTests() {
 }
 
 async function main() {
-  const ping = await fetch(`${BASE}/api/debug/voice-check`).catch(() => null);
+  const ping = await fetch(`${BASE}/api/healthz`).catch(() => null);
   if (!ping || !ping.ok) {
     console.error(`Server at ${BASE} did not respond. Is the dev server running?`);
     process.exit(1);
