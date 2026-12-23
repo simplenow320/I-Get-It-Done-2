@@ -41,7 +41,7 @@ const DEFAULT_EXCLUDE_TABLES = [
   "oauth_codes", "email_login_codes", "verification_codes", "password_reset_tokens", "password_resets",
 ];
 const DEFAULT_EXCLUDE_COLUMNS =
-  "(^|_)(password|passwd|password_hash|hashed_password|secret|api_key|apikey|private_key|access_token|refresh_token|reset_token|verification_token|otp|totp_secret|mfa_secret|magic_token|code_verifier|code_challenge)(_|$)|token_hash$|^code$";
+  "(^|_)(password|passwd|password_hash|hashed_password|secret|api_key|apikey|private_key|access_token|refresh_token|reset_token|verification_token|otp|totp_secret|mfa_secret|magic_token|code_verifier|code_challenge)(_|$)|_hash$|token$|^code$";
 
 export function loadConfig() {
   const f = path.join(HERE, "export.config.json");

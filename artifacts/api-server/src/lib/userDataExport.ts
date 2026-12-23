@@ -24,7 +24,7 @@ export type UserExportConfig = {
 };
 
 const SECRET_COLUMN =
-  /(^|_)(password|passwd|password_hash|hashed_password|secret|api_key|apikey|private_key|access_token|refresh_token|reset_token|verification_token|otp|totp_secret|mfa_secret|stripe_customer_id|stripe_subscription_id|code_verifier|code_challenge)(_|$)|token_hash$|token$|^code$/i;
+  /(^|_)(password|passwd|password_hash|hashed_password|secret|api_key|apikey|private_key|access_token|refresh_token|reset_token|verification_token|otp|totp_secret|mfa_secret|stripe_customer_id|stripe_subscription_id|code_verifier|code_challenge)(_|$)|_hash$|token$|^code$/i;
 const ALWAYS_SKIP = [
   "session", "sessions", "user_sessions", "__drizzle_migrations",
   "oauth_codes", "email_login_codes", "verification_codes", "password_reset_tokens", "password_resets",
