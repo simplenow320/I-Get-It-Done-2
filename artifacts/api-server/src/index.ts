@@ -8,6 +8,7 @@ import healthRouter from "./routes/health";
 import { runMigrations } from "./migrate";
 import * as fs from "fs";
 import * as path from "path";
+import { ROBOTS_TXT, SITEMAP_XML } from "./searchFiles";
 import { fileURLToPath } from "node:url";
 
 const backendDir = fileURLToPath(new URL("../", import.meta.url));
@@ -217,6 +218,15 @@ function configureExpoAndLanding(app: express.Application) {
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path.startsWith("/api")) {
       return next();
+    }
+
+    // For search engines and AI tools.
+    if (req.path === "/robots.txt") {
+      return res.type("text/plain").send(ROBOTS_TXT);
+    }
+
+    if (req.path === "/sitemap.xml") {
+      return res.type("application/xml").send(SITEMAP_XML);
     }
 
     if (req.path === "/support") {
