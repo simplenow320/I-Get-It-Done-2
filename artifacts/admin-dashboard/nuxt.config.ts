@@ -4,6 +4,9 @@ export default defineNuxtConfig({
   // SSR stays on so the public landing page can be prerendered to real HTML.
   ssr: true,
   app: { baseURL: '/admin/' },
+  // The public page is also served at /landing outside the dashboard base.
+  // Inline its payload so hydration does not fetch a base-prefixed JSON route.
+  experimental: { payloadExtraction: false },
   modules: ['@nuxt/ui'],
   css: ['~/assets/css/main.css'],
   devtools: { enabled: false },
@@ -31,7 +34,7 @@ export default defineNuxtConfig({
     openaiOutputUsdPerMillion: 1.6
   },
   routeRules: {
-    // Public marketing page, served at the site root by the mobile app's server/serve.js.
+    // Public marketing page, served at /landing by the shared server.
     '/landing': { ssr: true, prerender: true, headers: { 'X-Robots-Tag': 'index, follow' } },
     '/**': { ssr: false, headers: {
       'X-Robots-Tag': 'noindex, nofollow',

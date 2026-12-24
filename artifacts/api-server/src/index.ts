@@ -218,6 +218,14 @@ function configureExpoAndLanding(app: express.Application) {
       return next();
     }
 
+    if (req.path === "/landing" || req.path === "/landing/") {
+      const landingPath = path.resolve(backendDir, "../admin-dashboard/.output/public/landing/index.html");
+      if (!fs.existsSync(landingPath)) {
+        return res.status(503).send("The website is being built. Please try again shortly.");
+      }
+      return res.sendFile(landingPath, { dotfiles: "allow" });
+    }
+
     if (req.path === "/support") {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.status(200).send(supportTemplate);
@@ -258,12 +266,7 @@ function configureExpoAndLanding(app: express.Application) {
     }
 
     if (req.path === "/") {
-      return serveLandingPage({
-        req,
-        res,
-        landingPageTemplate,
-        appName,
-      });
+      return res.redirect(302, "/landing");
     }
 
     next();
