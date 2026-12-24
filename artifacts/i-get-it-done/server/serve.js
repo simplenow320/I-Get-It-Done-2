@@ -19,6 +19,16 @@ const TEMPLATE_PATH = path.resolve(__dirname, 'templates', 'landing-page.html');
 const NUXT_LANDING_PATH = path.resolve(__dirname, '..', '..', 'admin-dashboard', '.output', 'public', 'landing', 'index.html');
 const basePath = (process.env.BASE_PATH || '/').replace(/\/+$/, '');
 
+// What search engines and AI tools ask for first. Same as artifacts/api-server/src/searchFiles.ts.
+const SITE = 'https://igetitdone.co';
+const SEARCH_FILES = {
+  '/robots.txt': ['text/plain; charset=utf-8', `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`],
+  '/sitemap.xml': [
+    'application/xml; charset=utf-8',
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/support', '/privacy', '/terms'].map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n`,
+  ],
+};
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -152,6 +162,13 @@ const server = http.createServer((req, res) => {
     if (pathname === '/') {
       return serveLandingPage(req, res, landingPageTemplate, appName);
     }
+  }
+
+  const file = SEARCH_FILES[pathname];
+  if (file) {
+    res.writeHead(200, { 'content-type': file[0] });
+    res.end(file[1]);
+    return;
   }
 
   serveStaticFile(pathname, res);
