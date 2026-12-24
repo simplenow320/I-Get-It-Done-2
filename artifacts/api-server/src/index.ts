@@ -314,7 +314,9 @@ function setupErrorHandler(app: express.Application) {
           "frame-ancestors": ["'none'"],
         },
       },
-      strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true },
+      // One day and this address only, so it is easy to take back. Raise it once
+      // the site has run this way for a while and every subdomain uses https.
+      strictTransportSecurity: { maxAge: 86400, includeSubDomains: false },
       frameguard: { action: "deny" },
       crossOriginResourcePolicy: { policy: "cross-origin" },
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
