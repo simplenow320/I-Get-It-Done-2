@@ -1,5 +1,5 @@
 kind = "mobile"
-previewPath = "/"
+previewPath = "/mobile"
 title = "I GET IT DONE"
 description = "The existing I GET IT DONE productivity app, with task lanes, focus timers, team delegation, reminders, and progress tracking, moved into the multi-app workspace without a redesign."
 version = "1.0.0"
@@ -9,7 +9,7 @@ router = "expo-domain"
 [[services]]
 name = "expo"
 ensurePreviewReachable = "/status"
-paths = [ "/" ]
+paths = [ "/mobile" ]
 localPort = 24694
 
 [services.development]

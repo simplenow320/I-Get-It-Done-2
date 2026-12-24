@@ -219,6 +219,14 @@ function configureExpoAndLanding(app: express.Application) {
       return next();
     }
 
+    if (req.path === "/landing" || req.path === "/landing/") {
+      const landingPath = path.resolve(backendDir, "../admin-dashboard/.output/public/landing/index.html");
+      if (!fs.existsSync(landingPath)) {
+        return res.status(503).send("The website is being built. Please try again shortly.");
+      }
+      return res.sendFile(landingPath, { dotfiles: "allow" });
+    }
+
     if (req.path === "/support") {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.status(200).send(supportTemplate);
@@ -259,12 +267,7 @@ function configureExpoAndLanding(app: express.Application) {
     }
 
     if (req.path === "/") {
-      return serveLandingPage({
-        req,
-        res,
-        landingPageTemplate,
-        appName,
-      });
+      return res.redirect(302, "/landing");
     }
 
     next();
@@ -311,10 +314,15 @@ function setupErrorHandler(app: express.Application) {
           "frame-ancestors": ["'none'"],
         },
       },
-      strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true },
+      // One day and this address only, so it is easy to take back. Raise it once
+      // the site has run this way for a while and every subdomain uses https.
+      strictTransportSecurity: { maxAge: 86400, includeSubDomains: false },
       frameguard: { action: "deny" },
       crossOriginResourcePolicy: { policy: "cross-origin" },
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+      // Helmet's own default hides which site a visitor came from. The App Store
+      // and Meta use that to credit the website, so keep what browsers do anyway.
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     }),
   );
   setupCors(app);

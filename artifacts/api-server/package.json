@@ -6,6 +6,8 @@
   "scripts": {
     "test:mcp": "tsx e2e/mcp-isolation.test.ts",
     "test:team": "node tests/team-and-voice.test.mjs",
+    "test:ai": "tsx --test tests/extract-tasks.test.ts",
+    "test:prime": "tsx --test tests/prime-signup.test.ts",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",

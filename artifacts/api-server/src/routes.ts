@@ -12,12 +12,14 @@ import { sendPushNotification, sendDelegationNotification, sendDelegationStatusN
 import { applyCompletionStats } from "./taskActions";
 import { registerMcpRoutes, registerConnectorKeyRoutes } from "./mcp";
 import { registerOAuthRoutes } from "./oauth";
-import { recordAiUsage, recordBillingEvent } from "./usageTracking";
+import { aiUsesToday, recordAiUsage, recordBillingEvent } from "./usageTracking";
+import { FEATURES } from "./aiModels";
+import { ExtractError, extractTasks } from "./extractTasks";
+import { sendSignupToPrime } from "./primeSignup";
 
 const DAILY_VOICE_LIMIT_SECONDS = 600;
 // Overridable so integration tests can point at a local stub.
 const DEEPGRAM_LISTEN_URL = process.env.DEEPGRAM_API_URL || "https://api.deepgram.com/v1/listen";
-const OPENAI_CHAT_URL = process.env.OPENAI_API_URL || "https://api.openai.com/v1/chat/completions";
 const FREE_TASK_LIMIT = 10;
 import { eq, and, inArray, or, sql, isNull, isNotNull } from "drizzle-orm";
 
@@ -302,92 +304,21 @@ export async function registerRoutes(app: Express): Promise<void> {
         return res.status(503).json({ error: "AI service not configured" });
       }
 
-      const response = await fetch(OPENAI_CHAT_URL, {
-        signal: AbortSignal.timeout(30_000),
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "gpt-4.1-mini",
-          messages: [
-            {
-              role: "system",
-              content: `Extract FUTURE to-do tasks only. Ignore everything else.
-
-A TO-DO TASK is something the user NEEDS TO DO LATER - NOT what they're doing right now.
-
-EXTRACT (future actions):
-- "I need to call mom" → Call mom
-- "Pick up groceries" → Pick up groceries  
-- "Email the landlord about the lease" → Email landlord about lease
-- "Schedule a dentist appointment" → Schedule dentist appointment
-
-IGNORE (not tasks):
-- Narration about recording: "I'm going to test", "let me try", "I'm recording"
-- What they're doing now: "I'm going to say some things", "I'll talk about"
-- Meta-commentary: "ok so", "anyway", "let's see", "alright"
-- Random speech: "since Dawn is up", "I can still talk"
-- Observations: "it's cold", "that's interesting"
-- Uncertainty: "maybe", "not sure", "I might"
-
-Key test: Would this go on a paper to-do list? If no, ignore it.
-
-Return JSON only: {"tasks": [{"title": "Task"}]}
-
-Examples:
-"So since Dawn is still up I can still talk and I'm going to test the microphone" → {"tasks": []}
-"I need to pick up Chinese food and call my mom" → {"tasks": [{"title": "Pick up Chinese food"}, {"title": "Call mom"}]}
-"Ok I'm gonna say a few random things then try to add a new user" → {"tasks": []}
-"Remind me to buy milk and schedule car service" → {"tasks": [{"title": "Buy milk"}, {"title": "Schedule car service"}]}`
-            },
-            {
-              role: "user",
-              content: transcript.slice(0, 8000)
-            }
-          ],
-          temperature: 0.3,
-          max_tokens: 500,
-          response_format: { type: "json_object" }
-        }),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("OpenAI error:", response.status, errorText);
-        throw new Error(`OpenAI API error: ${response.status}`);
+      const { userId } = req.user;
+      if ((await aiUsesToday(userId, "extract")) >= FEATURES.extract.perDay) {
+        return res.status(429).json({ error: "Daily limit reached. Try again tomorrow.", limitReached: true });
       }
 
-      const result = await response.json();
-      await recordAiUsage({
-        userId: req.user.userId,
-        provider: "openai",
-        model: result.model || "gpt-4.1-mini",
-        feature: "extract",
-        inputTokens: result.usage?.prompt_tokens || 0,
-        outputTokens: result.usage?.completion_tokens || 0,
-      });
-      const content = result.choices?.[0]?.message?.content;
-
-      if (!content) {
-        return res.json({ tasks: [] });
-      }
-
-      try {
-        const parsed = JSON.parse(content);
-        const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
-        res.json({
-          tasks: tasks
-            .filter((t: any) => t && typeof t.title === "string" && t.title.trim().length > 0)
-            .map((t: any) => ({ title: t.title.trim().slice(0, 500) })),
-        });
-      } catch (parseError) {
-        console.error("Failed to parse OpenAI response:", content);
-        res.json({ tasks: [] });
-      }
+      const tasks = await extractTasks(transcript, apiKey, (call) =>
+        recordAiUsage({ userId, provider: "openai", feature: "extract", ...call }));
+      res.json({ tasks });
     } catch (error: any) {
-      console.error("Task extraction error:", error);
+      // Never a 401: the app would sign the user out. On any error it puts the
+      // person's words back in the box, so nothing they said is lost.
+      if (error instanceof ExtractError) {
+        return res.status(502).json({ error: "That did not work. Please try again." });
+      }
+      console.error("Task extraction error:", error?.name || "Error");
       res.status(500).json({ error: "Failed to extract tasks" });
     }
   });
@@ -454,20 +385,8 @@ Examples:
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
 
-      fetch("https://prime-task-control.replit.app/api/webhooks/igetitdone-signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.PRIME_WEBHOOK_SECRET}`,
-        },
-        body: JSON.stringify({
-          name: null,
-          email: normalizedEmail,
-          phone: null,
-          variant: "ios",
-          externalUserId: user.id,
-        }),
-      }).catch((e) => console.error("PRIME webhook failed:", e));
+      // Not awaited: signing up here never waits for PRIME and can't fail because of it.
+      void sendSignupToPrime({ email: normalizedEmail, externalUserId: user.id });
 
       if (typeof referralCode === "string" && referralCode.trim().length > 0) {
         const sendReferral = async (attempt: number): Promise<void> => {

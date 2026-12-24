@@ -5,6 +5,7 @@ const { admin } = useAdmin()
 const state = reactive({ email: '', password: '' })
 const error = ref('')
 const loading = ref(false)
+const showPassword = ref(false)
 
 async function signIn() {
   error.value = ''
@@ -32,7 +33,20 @@ async function signIn() {
           <UInput v-model="state.email" type="email" autocomplete="username" class="w-full" autofocus />
         </UFormField>
         <UFormField label="Password" name="password" required>
-          <UInput v-model="state.password" type="password" autocomplete="current-password" class="w-full" />
+          <UInput v-model="state.password" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" class="w-full">
+            <template #trailing>
+              <UButton
+                type="button"
+                color="neutral"
+                variant="link"
+                size="sm"
+                :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-pressed="showPassword"
+                @click="showPassword = !showPassword"
+              />
+            </template>
+          </UInput>
         </UFormField>
         <UAlert v-if="error" color="error" variant="subtle" :description="error" icon="i-lucide-circle-alert" />
         <UButton type="submit" block :loading="loading" label="Sign in" />

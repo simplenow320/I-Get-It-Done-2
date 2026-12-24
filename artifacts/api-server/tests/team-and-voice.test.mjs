@@ -11,6 +11,7 @@
 
 import crypto from "crypto";
 import http from "http";
+import { fakeOpenAI } from "./helpers/fake-openai.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:5000";
 const STUB_PORT = Number(process.env.STUB_PORT || 5099);
@@ -383,6 +384,7 @@ async function billingTests() {
 let stubRequests = [];
 let deepgramMode = "ok";
 let stubDuration = 4.2;
+let openaiMode = {};
 
 function startStub() {
   return new Promise((resolve) => {
@@ -404,10 +406,7 @@ function startStub() {
           }));
         }
         if (req.url.startsWith("/v1/chat/completions")) {
-          res.writeHead(200, { "Content-Type": "application/json" });
-          return res.end(JSON.stringify({
-            choices: [{ message: { content: JSON.stringify({ tasks: [{ title: "  Call mom " }, { title: "Buy milk" }, { title: "" }, { nope: 1 }] }) } }],
-          }));
+          return fakeOpenAI(JSON.parse(body.toString()), res, [{ title: "  Call mom " }, { title: "Buy milk" }, { title: "" }], openaiMode);
         }
         res.writeHead(404);
         res.end();
@@ -467,6 +466,18 @@ async function voiceTests() {
     const ex = await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "I need to call mom and buy milk" } });
     check("extraction returns cleaned titles", ex.status === 200 && JSON.stringify(ex.data.tasks) === JSON.stringify([{ title: "Call mom" }, { title: "Buy milk" }]), JSON.stringify(ex.data));
     check("extraction requires login", (await call("POST", "/api/tasks/extract", { body: { transcript: "x" } })).status === 401);
+    openaiMode = { "gpt-6.2-sol": "down" };
+    const backup = await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "I need to call mom" } });
+    check("the backup engine answers when the main one is down", backup.status === 200 && backup.data.tasks.length === 2, JSON.stringify(backup.data));
+    openaiMode = { "gpt-6.3-astra": "denied", "gpt-6.2-sol": "denied" };
+    const down = await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "I need to call mom" } });
+    check("OpenAI failure is 502, never an empty list and never 401 (401 would sign the user out)", down.status === 502 && !down.data.tasks, JSON.stringify(down));
+    openaiMode = {};
+    let answered = 0;
+    let last;
+    do last = await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "I need to call mom" } });
+    while (last.status === 200 && ++answered < 150);
+    check("the daily limit is 100 a person (2 used above), then 429 with limitReached", last.status === 429 && last.data.limitReached === true && answered === 98, `${last.status} after ${answered}`);
     check("empty transcript returns no tasks", (await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "  " } })).data.tasks.length === 0);
   } finally {
     stub.close();

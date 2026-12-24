@@ -13,7 +13,17 @@ useSeoMeta({
   ogImage: icon,
   twitterCard: 'summary'
 })
-useHead({ htmlAttrs: { lang: 'en', class: 'dark' } })
+// Meta Pixel: SimpleNow Web (Simple Now portfolio). Page views plus App Store taps.
+// The tap listener is plain JS on purpose: this prerendered page is served at /landing outside the /admin/ base, so Vue click handlers do not run there.
+const META_PIXEL_ID = '2358713221529588'
+useHead({
+  htmlAttrs: { lang: 'en', class: 'dark' },
+  script: [{
+    key: 'meta-pixel',
+    innerHTML: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${META_PIXEL_ID}');fbq('track','PageView');document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href*="apps.apple.com"]');if(a)fbq('trackCustom','AppStoreTap');},true);`
+  }],
+  noscript: [{ key: 'meta-pixel-ns', tagPosition: 'bodyOpen', innerHTML: `<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1" />` }]
+})
 
 const lanes = [
   { name: 'Now', color: '#FF3B30', text: 'Today\'s focus. A short list with clear priorities, so you are not deciding all day.', tasks: ['Call the dentist', 'Send invoice'] },
