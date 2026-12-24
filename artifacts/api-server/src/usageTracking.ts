@@ -1,3 +1,4 @@
+import { and, count, eq, gte } from "drizzle-orm";
 import { db } from "./db";
 import { aiUsage, billingEvents } from "@workspace/db";
 
@@ -18,6 +19,22 @@ export async function recordAiUsage(row: {
     await db.insert(aiUsage).values(row);
   } catch (error: any) {
     console.error("[usage] Failed to record AI usage:", error?.message || error);
+  }
+}
+
+/** How many AI calls this person has made for a feature since midnight UTC, the same day the voice limit uses. */
+export async function aiUsesToday(userId: string, feature: string): Promise<number> {
+  try {
+    const midnight = new Date(new Date().toISOString().slice(0, 10));
+    const [row] = await db
+      .select({ uses: count() })
+      .from(aiUsage)
+      .where(and(eq(aiUsage.userId, userId), eq(aiUsage.feature, feature), gte(aiUsage.createdAt, midnight)));
+    return row?.uses ?? 0;
+  } catch (error: any) {
+    // A failed count must not stop someone from capturing a task.
+    console.error("[usage] Failed to count AI usage:", error?.code || error?.name || "Error");
+    return 0;
   }
 }
 

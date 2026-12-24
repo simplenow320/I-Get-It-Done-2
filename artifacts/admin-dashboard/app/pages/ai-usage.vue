@@ -27,7 +27,7 @@ function units(f: FeatureUsage) {
       <UAlert v-if="error" color="error" variant="subtle" title="Could not load AI usage" :description="error.statusMessage" />
       <template v-else-if="data">
         <p class="text-sm text-muted">
-          Every OpenAI and Deepgram request the server makes, priced at OpenAI ${{ data.rates.openaiPer1mInput }} / ${{ data.rates.openaiPer1mOutput }} per 1M input / output tokens and Deepgram ${{ data.rates.deepgramPerMinute }} per audio minute.
+          Every OpenAI and Deepgram request the server makes, priced for the OpenAI model that answered ({{ data.rates.openai }} per 1M input / output tokens) and Deepgram ${{ data.rates.deepgramPerMinute }} per audio minute.
           <template v-if="data.trackingSince">Tracking since {{ formatDateTime(data.trackingSince) }}.</template>
           <template v-else>No requests recorded yet. Tracking starts when the server update is deployed.</template>
         </p>
