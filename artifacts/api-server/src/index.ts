@@ -318,6 +318,9 @@ function setupErrorHandler(app: express.Application) {
       frameguard: { action: "deny" },
       crossOriginResourcePolicy: { policy: "cross-origin" },
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+      // Helmet's own default hides which site a visitor came from. The App Store
+      // and Meta use that to credit the website, so keep what browsers do anyway.
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     }),
   );
   setupCors(app);
