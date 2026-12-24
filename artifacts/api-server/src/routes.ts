@@ -15,6 +15,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { aiUsesToday, recordAiUsage, recordBillingEvent } from "./usageTracking";
 import { FEATURES } from "./aiModels";
 import { ExtractError, extractTasks } from "./extractTasks";
+import { sendSignupToPrime } from "./primeSignup";
 
 const DAILY_VOICE_LIMIT_SECONDS = 600;
 // Overridable so integration tests can point at a local stub.
@@ -384,20 +385,8 @@ export async function registerRoutes(app: Express): Promise<void> {
         maxAge: 7 * 24 * 60 * 60 * 1000,
       });
 
-      fetch("https://prime-task-control.replit.app/api/webhooks/igetitdone-signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.PRIME_WEBHOOK_SECRET}`,
-        },
-        body: JSON.stringify({
-          name: null,
-          email: normalizedEmail,
-          phone: null,
-          variant: "ios",
-          externalUserId: user.id,
-        }),
-      }).catch((e) => console.error("PRIME webhook failed:", e));
+      // Not awaited: signing up here never waits for PRIME and can't fail because of it.
+      void sendSignupToPrime({ email: normalizedEmail, externalUserId: user.id });
 
       if (typeof referralCode === "string" && referralCode.trim().length > 0) {
         const sendReferral = async (attempt: number): Promise<void> => {
