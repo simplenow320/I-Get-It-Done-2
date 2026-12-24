@@ -466,7 +466,7 @@ async function voiceTests() {
     const ex = await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "I need to call mom and buy milk" } });
     check("extraction returns cleaned titles", ex.status === 200 && JSON.stringify(ex.data.tasks) === JSON.stringify([{ title: "Call mom" }, { title: "Buy milk" }]), JSON.stringify(ex.data));
     check("extraction requires login", (await call("POST", "/api/tasks/extract", { body: { transcript: "x" } })).status === 401);
-    openaiMode = { "gpt-6.3-astra": "down" };
+    openaiMode = { "gpt-6.2-sol": "down" };
     const backup = await call("POST", "/api/tasks/extract", { token: user.token, body: { transcript: "I need to call mom" } });
     check("the backup engine answers when the main one is down", backup.status === 200 && backup.data.tasks.length === 2, JSON.stringify(backup.data));
     openaiMode = { "gpt-6.3-astra": "denied", "gpt-6.2-sol": "denied" };

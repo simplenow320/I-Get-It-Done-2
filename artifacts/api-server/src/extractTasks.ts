@@ -115,7 +115,7 @@ async function askOnce(engine: Engine, transcript: string, apiKey: string, waitM
  */
 export async function extractTasks(transcript: string, apiKey: string, onCall: OnCall = () => {}): Promise<{ title: string }[]> {
   const main: Engine = FEATURES.extract.engine;
-  const engines: Engine[] = main === BACKUP ? [main] : [main, BACKUP];
+  const engines: Engine[] = [main, BACKUP[main]];
   const giveUpAt = Date.now() + FEATURES.extract.seconds * 1000;
   for (const [i, engine] of engines.entries()) {
     const started = Date.now();
