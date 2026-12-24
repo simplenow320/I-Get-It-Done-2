@@ -11,13 +11,13 @@ export function aiCostSql(alias = 'u') {
   const output = rate(config.openaiOutputUsdPerMillion, 'NUXT_OPENAI_OUTPUT_USD_PER_MILLION')
   const minute = rate(config.deepgramUsdPerMinute, 'NUXT_DEEPGRAM_USD_PER_MINUTE')
   return `(CASE WHEN ${alias}.provider = 'openai'
-    THEN (coalesce(${alias}.input_tokens, 0) * ${input} + coalesce(${alias}.output_tokens, 0) * ${output}) / 1000000.0
+    THEN ${openaiCostSql(alias, input, output)}
     ELSE coalesce(${alias}.audio_seconds, 0) / 60.0 * ${minute} END)`
 }
 
 export function aiRates() {
   const c = useRuntimeConfig()
-  return { openaiPer1mInput: Number(c.openaiInputUsdPerMillion), openaiPer1mOutput: Number(c.openaiOutputUsdPerMillion), deepgramPerMinute: Number(c.deepgramUsdPerMinute) }
+  return { openai: OPENAI_PRICES.map(p => `${p.model} $${p.input} / $${p.output}`).join(', '), deepgramPerMinute: Number(c.deepgramUsdPerMinute) }
 }
 
 // Proceeds of one billing_events row: price after store commission and tax. Unknown take-home counts as the full price.

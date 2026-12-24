@@ -53,7 +53,7 @@ const formatMetric = (m: { unit: string, value: number }) => (/^\$|usd/i.test(m.
         <h2 class="font-semibold mt-8">Usage vs revenue</h2>
         <p class="text-sm text-muted mb-3">
           From the app's own records: payments arrive through the RevenueCat webhook, and AI costs are priced per request
-          (OpenAI ${{ data.rates.openaiPer1mInput }} / ${{ data.rates.openaiPer1mOutput }} per 1M tokens, Deepgram ${{ data.rates.deepgramPerMinute }} per minute).
+          (OpenAI {{ data.rates.openai }} per 1M tokens, Deepgram ${{ data.rates.deepgramPerMinute }} per minute).
           <template v-if="data.trackingSince.ai || data.trackingSince.billing">
             Payments recorded since {{ formatDate(data.trackingSince.billing) }}, AI costs since {{ formatDate(data.trackingSince.ai) }}. Earlier activity is not included.
           </template>

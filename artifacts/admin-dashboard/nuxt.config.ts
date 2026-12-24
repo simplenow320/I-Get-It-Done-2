@@ -26,9 +26,9 @@ export default defineNuxtConfig({
     // Deepgram: a key allowed to read billing (owner/admin scope). Falls back to the app's DEEPGRAM_API_KEY.
     deepgramApiKey: process.env.DEEPGRAM_API_KEY || '',
     deepgramUsdPerMinute: 0.0043,
-    // OpenAI prices per 1M tokens for the extraction model (gpt-4.1-mini).
-    openaiInputUsdPerMillion: 0.4,
-    openaiOutputUsdPerMillion: 1.6
+    // OpenAI prices per 1M tokens for a model that is not listed in server/utils/aiPrices.ts.
+    openaiInputUsdPerMillion: 8,
+    openaiOutputUsdPerMillion: 40
   },
   routeRules: {
     // Public marketing page, served at the site root by the mobile app's server/serve.js.
